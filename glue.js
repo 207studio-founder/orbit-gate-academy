@@ -51,8 +51,8 @@ const EVENT = [
   "급식 배달 의뢰: 문제 없는 급식 차가 보류됐습니다. 관제탑에서 원인을 확인하세요",
   "체제 전환: 이번 여행자 무리에 맞춰 둔 모델로 필터가 바뀌었습니다",
   "우주 레인저 정식 허가증이 발급되었습니다!",
-  "접수 확인 완료! 무한 모드가 열렸습니다",
-  "접수 코드가 맞지 않습니다. 선생님께 다시 확인하세요",
+  "무한 모드 시작! 6주기 근무를 시작합니다.",
+  "",
   "우주 콘도 회원이 되었습니다! 축하합니다!",
 ];
 const GROUP = ["일반 화물단", "급식 배송단", "의료 귀환단", "연구 표본 수송단"];
@@ -124,7 +124,7 @@ function texture(w, h, src) {
   return t;
 }
 
-const { instance } = await WebAssembly.instantiateStreaming(fetch("orbit_gate.wasm"), {});
+const { instance } = await WebAssembly.instantiateStreaming(fetch("orbit_gate.wasm?v=20261130"), {});
 const ex = instance.exports;
 const mem = () => ex.memory.buffer;
 ex.og_init(0);
@@ -306,6 +306,7 @@ function ui(st) {
   if (st[82] !== portBuilt) { portBuilt = st[82]; upload(ex.og_port_mesh()); }
   if (key === uiKey) return false;
   uiKey = key;
+  if (!started && st[83] && !st[85] && !st[47]) $("start-shift").textContent = "E 또는 Enter · 무한 모드 시작";
   $("hud").innerHTML = `보호막 ${"♥".repeat(Math.max(0, st[15]))}${"♡".repeat(Math.max(0, 3 - st[15]))} · 크레딧 <b>${st[16]}</b> · 오늘 <b>${day(st[3])}</b> · ${st[46]}주기 트럭 ${st[17] + 1}/${st[48]}${st[47] ? " · 연습" : ""}${st[85] ? " · 무한 모드" : ""}<button data-do="look">꾸미기</button><br>지금 <b>${GROUP[st[76]]}</b> · 다음 ${GROUP[st[77]]} · 차선 ${st[67]} · 감시탑 ${st[72]}${st[81] ? " · <b>급식 배달 의뢰</b>" : ""}`;
   const prompts = [
     "",
@@ -437,7 +438,7 @@ function sheet() {
   g.fillStyle = "#c9d2ff"; font(22, 500); g.fillText("6학년 실과 「인공지능이 만들어지는 과정」 · 이 결과표는 이 기기에서만 만들어졌습니다.", 120, 695);
   return c;
 }
-// The formal permit (cycle five): a different document from the grade sheet, with the number the teacher checks.
+// The formal permit certifies completion of five regular shifts.
 function permitSheet() {
   const st = window.__og.state();
   const c = document.createElement("canvas");
@@ -460,7 +461,7 @@ function permitSheet() {
     `영업 차선 ${st[67]}개 · AI 감시탑 ${st[72]}기 · 발급일 ${new Date().toLocaleDateString("ko-KR")}`,
   ].forEach((t, i) => g.fillText(t, 100, 460 + i * 50));
   g.fillStyle = "#6b5a2a"; font(22, 500);
-  g.fillText("선생님께: 교사용 화면에 허가증 번호를 넣으면 접수 코드 4자리가 나옵니다. 학생이 그 코드를 넣으면 무한 모드가 열립니다.", 100, 690);
+  g.fillText("정식 근무 5주기를 마쳤습니다. 게임에서 ‘무한 모드 시작’을 누르면 6주기부터 이어집니다.", 100, 690);
   g.fillText("이 허가증은 이 기기에서만 만들어졌고, 번호에는 이름이 들어 있지 않습니다.", 100, 722);
   g.imageSmoothingEnabled = false;
   g.drawImage($("lookpic"), 900, 110, 200, 200);
@@ -537,6 +538,8 @@ function sounds(st) {
 
 // ---- start screen: how to play and the hazard picture guide ----
 function start() {
+  // The core accepts this action only for a permit holder who hasn't started infinite mode.
+  if (!$("resume").hidden) press("KeyI");
   started = true;
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
   $("start").hidden = true;
